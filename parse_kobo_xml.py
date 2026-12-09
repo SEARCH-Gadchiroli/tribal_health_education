@@ -1,8 +1,19 @@
+"""
+Build the Kobo value-to-label mapping from a Kobo form's XLSForm XML export.
+
+Usage:
+    KOBO_XML=/path/to/form.xml python3 parse_kobo_xml.py
+
+Writes tribal_health/public/kobo_mapping.json, which the webhook handler uses
+to decode Kobo's internal choice codes into readable labels.
+"""
+
 import xml.etree.ElementTree as ET
 import json
+import os
 import re
 
-xml_file = '/Users/sakshi/Downloads/aTeeDG79WJFnaEHqHJM5cT.xml'
+xml_file = os.environ.get("KOBO_XML", "kobo_form.xml")
 tree = ET.parse(xml_file)
 root = tree.getroot()
 
@@ -62,7 +73,11 @@ for select in root.findall('.//xf:select', namespace) + root.findall('.//xf:sele
             field_mappings[field_name] = mapping
 
 # We will save this mapping to public dir
-out_path = '/Users/sakshi/Documents/frappe/referral/apps/tribal_health/tribal_health/public/kobo_mapping.json'
+out_path = os.environ.get(
+    "KOBO_MAPPING_OUT",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                 "tribal_health", "public", "kobo_mapping.json"),
+)
 with open(out_path, 'w', encoding='utf-8') as f:
     json.dump(field_mappings, f, ensure_ascii=False, indent=4)
 
